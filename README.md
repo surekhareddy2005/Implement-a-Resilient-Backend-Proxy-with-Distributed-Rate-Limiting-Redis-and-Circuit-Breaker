@@ -162,8 +162,7 @@ Status codes:
 
 ---
 
-## 🔌 Circuit Breaker Test (Precise & Correct)
-
+## 🔌 Circuit Breaker Test 
 > ⚠ Important: The **rate limiter runs before the circuit breaker**.
 >
 > If you recently triggered rate limiting, **wait 10–15 seconds** before testing the circuit breaker so tokens can refill.
@@ -287,13 +286,6 @@ Built as a backend engineering learning project.
 
 ---
 
-## ✅ Project Status
 
-**Completed and fully functional**
 
-* Rate limiting working
-* Circuit breaker working
-* Docker setup working
-* Manual & automated tests verified
 
----
