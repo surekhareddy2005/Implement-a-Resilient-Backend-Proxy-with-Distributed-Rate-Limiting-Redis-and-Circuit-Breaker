@@ -1,62 +1,60 @@
-
 # Resilient Backend Proxy Service
 
-A production-style backend proxy service designed to protect an upstream API from overload and cascading failures using:
+A production‑style backend proxy system that protects an upstream API from overload and cascading failures using:
 
-- Distributed Rate Limiting (Redis – Token Bucket)
-- Circuit Breaker Pattern (CLOSED / OPEN / HALF-OPEN)
-- Docker & Docker Compose microservices setup
+* Distributed Rate Limiting (Redis – Token Bucket)
+* Circuit Breaker Pattern (CLOSED / OPEN / HALF‑OPEN)
+* Docker & Docker Compose microservices setup
 
-This project demonstrates real-world fault-tolerant backend system design.
+This project demonstrates **real‑world fault‑tolerant backend system design**.
 
 ---
 
 ## 🚀 Features
 
-- Proxy server built with Node.js & Express
-- Mock upstream API service
-- Redis-based distributed rate limiting (atomic Lua script)
-- Circuit breaker with automatic recovery
-- Dockerized services
-- Health checks
-- Automated test script
+* Proxy server built with Node.js & Express
+* Mock upstream API service
+* Redis‑based distributed rate limiting (atomic Lua script)
+* Circuit breaker with automatic recovery
+* Dockerized services
+* Health checks
+* Automated test script
 
 ---
 
 ## 🏗 Architecture
 
 ```
-
 Client
-|
-v
+  |
+  v
 Proxy Service (Node.js)
-|
-|-- Rate Limiter (Redis)
-|-- Circuit Breaker
-|
-v
+  |
+  |-- Rate Limiter (Redis)
+  |-- Circuit Breaker
+  |
+  v
 Mock Upstream API
-
 ```
 
 Services:
 
-- `proxy` → Main backend proxy
-- `mock-api` → Simulated upstream API
-- `redis` → Shared state for rate limiting
+* `proxy` → Main backend proxy
+* `mock-api` → Simulated upstream API
+* `redis` → Shared state for rate limiting
 
 ---
 
 ## 📁 Project Structure
 
 ```
-
 resilient-proxy/
 │
 ├── proxy-service/
 │   ├── Dockerfile
 │   ├── package.json
+│   ├── tests/
+│   │   └── test.sh
 │   └── src/
 │
 ├── mock-api/
@@ -64,22 +62,18 @@ resilient-proxy/
 │   ├── package.json
 │   └── index.js
 │
-├── tests/
-│   └── test.sh
-│
 ├── docker-compose.yml
 ├── .env.example
 └── README.md
-
-````
+```
 
 ---
 
 ## ⚙️ Requirements
 
-- Docker Desktop
-- Docker Compose
-- Windows / Linux / macOS
+* Docker Desktop
+* Docker Compose
+* Windows / Linux / macOS
 
 ---
 
@@ -89,7 +83,7 @@ From the project root directory:
 
 ```bash
 docker compose up --build
-````
+```
 
 Wait until you see:
 
@@ -122,22 +116,65 @@ curl.exe http://localhost:8080/api/data
 
 ---
 
+## ✅ Expected Normal Output
+
+```json
+{"message":"Data from upstream","timestamp":1769062373052}
+```
+
+(Your timestamp value will be different.)
+
+Meaning:
+
+* Proxy forwarded request
+* Rate limiter allowed it
+* Circuit breaker is CLOSED
+* Upstream API responded
+
+---
+
 ## 🚦 Rate Limiting Test
+
+Run:
 
 ```bash
 for ($i=1; $i -le 10; $i++) { curl.exe http://localhost:8080/api/data }
 ```
 
-Expected:
+### Expected Output Pattern
 
-* First few → 200 OK
-* Later → 429 Too Many Requests
+```json
+{"message":"Data from upstream"}
+{"message":"Data from upstream"}
+{"message":"Data from upstream"}
+{"message":"Data from upstream"}
+{"message":"Data from upstream"}
+{"message":"Too many requests. Please try again later."}
+{"message":"Too many requests. Please try again later."}
+{"message":"Too many requests. Please try again later."}
+...
+```
+
+Status codes:
+
+* First requests → `200 OK`
+* Later requests → `429 Too Many Requests`
 
 ---
 
-## 🔌 Circuit Breaker Test
+## 🔌 Circuit Breaker Test (Precise & Correct)
 
-Trigger failures:
+> ⚠ Important: The **rate limiter runs before the circuit breaker**.
+>
+> If you recently triggered rate limiting, **wait 10–15 seconds** before testing the circuit breaker so tokens can refill.
+
+### Step 1 – Wait 10–15 seconds
+
+This allows the Redis token bucket to refill.
+
+---
+
+### Step 2 – Trigger upstream failures (3 times)
 
 ```bash
 curl.exe "http://localhost:8080/api/data?fail=true"
@@ -145,29 +182,61 @@ curl.exe "http://localhost:8080/api/data?fail=true"
 curl.exe "http://localhost:8080/api/data?fail=true"
 ```
 
-Then:
+### Expected Output
+
+```json
+{"message":"Upstream error"}
+```
+
+(repeated 3 times)
+
+This causes the circuit breaker to switch to **OPEN** state.
+
+---
+
+### Step 3 – Call normal endpoint
 
 ```bash
 curl.exe http://localhost:8080/api/data
 ```
 
-Expected:
+### Expected Output (when circuit is OPEN)
 
-```
-503 Service Unavailable
+```json
+{"message":"Service unavailable due to upstream failure, circuit is open."}
 ```
 
-Circuit will auto-recover after 10 seconds.
+Status code: `503 Service Unavailable`
+
+---
+
+### Step 4 – Automatic Recovery Test
+
+Wait **10 seconds** (reset timeout), then:
+
+```bash
+curl.exe http://localhost:8080/api/data
+```
+
+### Expected Output
+
+```json
+{"message":"Data from upstream","timestamp":1769062373052}
+```
+
+Meaning: Circuit breaker moved from **HALF‑OPEN → CLOSED**.
 
 ---
 
 ## 🤖 Automated Tests
 
+Run inside another terminal:
+
 ```bash
-docker compose exec proxy ./tests/test.sh
+docker compose exec proxy sh ./tests/test.sh
 ```
 
-Expected output:
+### Expected Output
 
 ```
 Rate limit OK
@@ -218,4 +287,13 @@ Built as a backend engineering learning project.
 
 ---
 
+## ✅ Project Status
 
+**Completed and fully functional**
+
+* Rate limiting working
+* Circuit breaker working
+* Docker setup working
+* Manual & automated tests verified
+
+---
